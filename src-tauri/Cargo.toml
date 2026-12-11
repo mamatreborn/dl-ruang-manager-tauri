@@ -17,11 +17,22 @@ tauri-build = { version = "2.0.0", features = [] }
 # dan kode Rust aplikasi ini tidak memanggil tray sama sekali
 # (hanya ada setelan trayMode di UI). Menghapusnya menghilangkan
 # satu penyebab gagal build Android yang umum di Tauri 2.
-tauri = { version = "2.2.0" }
-tauri-plugin-fs = "2.2.0"
-tauri-plugin-http = "2.2.0"
-tauri-plugin-notification = "2.2.0"
-tauri-plugin-shell = "2.2.0"
+#
+# Catatan versi (perbaikan run #2): versi crate Rust HARUS sama
+# major/minor-nya dengan paket NPM di package.json, karena Tauri CLI
+# memeriksa ini dan menggagalkan build kalau tidak cocok.
+# package.json memakai ^2.2.0, jadi `npm install` tanpa lockfile
+# memasang versi 2.x terbaru — api 2.13.0, plugin-fs 2.8.0,
+# plugin-http 2.10.0, plugin-notification 2.8.1, plugin-shell 2.6.0 —
+# sementara Cargo.toml lama masih di 2.2.0. Semua versi di bawah ini
+# sudah diverifikasi ada di crates.io (tidak ada yang yanked).
+# Karena Cargo memakai rentang caret, kedua sisi akan ikut naik
+# bersama di 2.x pada build berikutnya.
+tauri = { version = "2.13.0" }
+tauri-plugin-fs = "2.8.0"
+tauri-plugin-http = "2.10.0"
+tauri-plugin-notification = "2.8.1"
+tauri-plugin-shell = "2.6.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["full"] }
