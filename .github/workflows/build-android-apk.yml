@@ -37,8 +37,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Perbaikan run #1 (gagal di langkah ini dalam 9 detik):
+      # setup-android@v3 default-nya menginstal paket 'tools platform-tools',
+      # tapi Google sudah tidak lagi menyediakan paket 'tools' — instalasinya
+      # gagal dengan "Failed to find package 'tools'". v4 tidak lagi
+      # meminta 'tools' dan default-nya hanya 'platform-tools'.
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
       - name: Setup Android NDK
         id: ndk
