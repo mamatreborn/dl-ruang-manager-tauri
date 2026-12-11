@@ -1,0 +1,86 @@
+name: Build APK Android (Tauri 2)
+
+# Jalan saat: push ke main yang menyentuh kode, atau manual lewat
+# tab Actions -> Build APK Android (Tauri 2) -> Run workflow.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "src-tauri/**"
+      - "index.html"
+      - "package.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - ".github/workflows/build-android-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          # Tanpa cache: npm — repo ini belum punya package-lock.json
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Android NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r26d
+          local-cache: true
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Install JS dependencies
+        # npm install (bukan npm ci) karena repo belum punya package-lock.json
+        run: npm install
+
+      # src-tauri/gen/android tidak di-commit (sudah ada di .gitignore),
+      # jadi dibuat ulang dari tauri.conf.json setiap run.
+      - name: Initialize Android project
+        run: npx tauri android init --ci
+        env:
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+
+      # Universal APK = arm64 + armv7 + x86 + x86_64 dalam satu file.
+      # --debug = ditandatangani keystore debug bawaan Gradle,
+      # jadi tidak butuh keystore/secrets. Cocok untuk uji pasang.
+      - name: Build APK (universal, debug)
+        run: npx tauri android build --apk --debug
+        env:
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          CI: true
+
+      - name: Locate APK output
+        run: find src-tauri/gen/android/app/build/outputs/apk -type f -name "*.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DL-Ruang-Manager-Android-apk
+          path: src-tauri/gen/android/app/build/outputs/apk/universal/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
